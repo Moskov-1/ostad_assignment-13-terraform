@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Three-tier (Docker)</title>
+    <style>
+      :root {
+        font-family: system-ui, Segoe UI, Roboto, sans-serif;
+        color: #151823;
+        background: #f4f6fb;
+      }
+      body {
+        margin: 0;
+        padding: 2rem;
+        max-width: 720px;
+        margin-inline: auto;
+      }
+      h1 {
+        font-size: 1.35rem;
+        margin-bottom: 0.35rem;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 10px 30px rgb(21 24 35 / 8%);
+        margin-top: 1rem;
+      }
+      ul {
+        padding-left: 1.2rem;
+        margin: 0.5rem 0 0;
+      }
+      .meta {
+        color: #5c6275;
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+      }
+      button {
+        margin-top: 0.75rem;
+        padding: 0.5rem 0.85rem;
+        border-radius: 8px;
+        border: none;
+        background: #2f6fed;
+        color: #fff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .tags {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+      }
+      .tag {
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        background: #e8eefc;
+        color: #1e3faf;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Frontend tier</h1>
+    <p class="meta">
+      Static HTML in your browser talking to the API through the nginx reverse
+      proxy at <code>/api/*</code> (same-origin to the Compose-published port).
+    </p>
+
+    <div class="tags">
+      <span class="tag">Tier 1: nginx + static assets</span>
+      <span class="tag">Tier 2: Node.js API (:3000 inside network)</span>
+      <span class="tag">Tier 3: PostgreSQL</span>
+    </div>
+
+    <div class="card">
+      <strong>Backend says</strong>
+      <p id="info" class="meta">Loading…</p>
+    </div>
+
+    <div class="card">
+      <strong>Items from database</strong>
+      <button id="reload" type="button">Reload list</button>
+      <ul id="items"><li><em class="meta">Fetching…</em></li></ul>
+      <p id="srv" class="meta"></p>
+    </div>
+
+    <script>
+      async function loadInfo() {
+        const el = document.getElementById("info");
+        try {
+          const r = await fetch("/api/info");
+          const data = await r.json();
+          el.textContent = data.message || JSON.stringify(data);
+        } catch (e) {
+          el.textContent = "Could not reach /api/info — check docker compose.";
+        }
+      }
+
+      async function loadItems() {
+        const btn = document.getElementById("reload");
+        const list = document.getElementById("items");
+        const srv = document.getElementById("srv");
+        btn.disabled = true;
+        list.innerHTML = "<li><em class=\"meta\">Fetching…</em></li>";
+        srv.textContent = "";
+        try {
+          const r = await fetch("/api/items");
+          const data = await r.json();
+          if (!r.ok) throw new Error(data.error || String(r.status));
+          list.innerHTML = "";
+          (data.items || []).forEach((row) => {
+            const li = document.createElement("li");
+            li.textContent = row.title;
+            list.appendChild(li);
+          });
+          if (data.servedBy)
+            srv.textContent = "Last response from API pod/host: " + data.servedBy;
+        } catch (e) {
+          list.innerHTML =
+            '<li><em class="meta">Failed to load items. Is the backend up?</em></li>';
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      loadInfo();
+      loadItems();
+      document.getElementById("reload").addEventListener("click", loadItems);
+    </script>
+  </body>
+</html>
