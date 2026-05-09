@@ -1,0 +1,41 @@
+.terraform/
+
+# Terraform state and backup
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+
+# Local override files
+override.tf
+override.tf.json
+terraform.tfvars
+terraform.tfvars.json
+
+# Terraform lock and plugin directories
+.terraform.lock.hcl
+.terraform/plugins/
+
+# Ignore local .terraform directories in submodules
+**/.terraform/*
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and env
+*.log
+*.env
+
+# Keys and certs
+*.pem
+*.key
+*.crt
+
+# Node
+node_modules/
